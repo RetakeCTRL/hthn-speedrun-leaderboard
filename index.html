@@ -184,15 +184,18 @@
 
         <!-- Header Action Buttons -->
         <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            href="https://www.curseforge.com/wow/addons/hthn-speedrun-tracker"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#f16436]/20 hover:bg-[#f16436]/30 text-[#ffb094] border border-[#f16436]/45 transition flex items-center gap-2 cursor-pointer"
+          >
+            <span>🔥</span>
+            <span>GET ADDON ON CURSEFORGE</span>
+          </a>
           <button id="toggle-help-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#6E8A7D]/15 hover:bg-[#6E8A7D]/25 text-[#b5cdc2] border hthn-border transition flex items-center gap-2 cursor-pointer">
             <span>📁</span>
             <span>SavedVariables &amp; Export Help</span>
-          </button>
-          <button id="export-json-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer">
-            Export JSON
-          </button>
-          <button id="import-json-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer">
-            Import JSON
           </button>
         </div>
       </div>
@@ -238,9 +241,6 @@
             </h2>
             <p class="text-xs text-gray-400 mt-0.5">Zero-install browser parser for SavedVariables, chat &amp; export strings</p>
           </div>
-          <button id="load-sample-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#6E8A7D]/20 hover:bg-[#6E8A7D]/35 text-[#a8c4b7] border hthn-border transition cursor-pointer">
-            Load Sample Run
-          </button>
         </div>
 
         <!-- Character Metadata -->
@@ -378,7 +378,7 @@
         <div class="hthn-card rounded-2xl p-4 shadow-xl">
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Dungeon Filter</span>
-            <button id="clear-demo-btn" class="text-[11px] text-gray-400 hover:text-red-400 transition cursor-pointer">
+            <button id="clear-board-btn" class="text-[11px] text-gray-400 hover:text-red-400 transition cursor-pointer">
               Clear All Standings
             </button>
           </div>
@@ -418,13 +418,10 @@
           <!-- Empty State -->
           <div id="empty-state" class="hidden py-12 px-6 text-center">
             <div class="text-3xl mb-2">💀</div>
-            <h3 class="text-base font-bold text-white">No Runners on the Board</h3>
-            <p class="text-xs sm:text-sm text-gray-400 max-w-md mx-auto mt-1 mb-4">
-              Drop <span class="font-mono text-[#8aa89a]">HTHN_Speedrun.lua</span> on the left, paste an <span class="font-mono text-[#8aa89a]">HTHN_SR</span> string, or load sample runners.
+            <h3 class="text-base font-bold text-white">No Runners Submitted Yet</h3>
+            <p class="text-xs sm:text-sm text-gray-400 max-w-md mx-auto mt-1">
+              Drop <span class="font-mono text-[#8aa89a]">HTHN_Speedrun.lua</span> on the left, paste an <span class="font-mono text-[#8aa89a]">HTHN_SR</span> export string or <span class="font-mono text-[#8aa89a]">/hthnsr list</span> output, or import a JSON backup to populate the standings.
             </p>
-            <button id="empty-load-sample" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#6E8A7D] hover:bg-[#5d776b] text-white transition cursor-pointer">
-              Load Sample Runners
-            </button>
           </div>
         </div>
 
@@ -468,45 +465,6 @@
     };
 
     const STORAGE_KEY = "hthn_speedrun_leaderboard_v1";
-
-    const DEFAULT_RUNNERS = [
-      {
-        id: "runner-honestly",
-        name: "Honestly",
-        wowClass: "Paladin",
-        updatedAt: "2026-12-07T11:19:00Z",
-        times: {
-          632:  134.24,
-          657:  247.11,
-          994:  271.90,
-          1176: 195.37,
-          1492: 169.09,
-          1841: 161.83,
-          2285: 592.42,
-          2521: 199.69,
-          2648: 193.33
-        }
-      },
-      {
-        id: "runner-kunik",
-        name: "Kunik",
-        wowClass: "Demon Hunter",
-        updatedAt: "2026-12-06T20:45:00Z",
-        times: {
-          34:   94.18,
-          543:  142.55,
-          632:  129.80,
-          657:  238.44,
-          994:  264.12,
-          1176: 188.90,
-          1492: 162.35,
-          1841: 158.70,
-          2285: 561.05,
-          2521: 191.22,
-          2648: 186.64
-        }
-      }
-    ];
 
     // ==========================================
     // 2. STATE & FORMATTING HELPERS
@@ -658,7 +616,7 @@
       } catch (err) {
         console.error("Failed to load leaderboard storage:", err);
       }
-      runners = JSON.parse(JSON.stringify(DEFAULT_RUNNERS));
+      runners = [];
       saveRunners();
     }
 
@@ -1148,36 +1106,6 @@
         updateLivePreview();
       };
 
-      // Load Sample Run
-      document.getElementById("load-sample-btn").onclick = () => {
-        document.getElementById("char-name-input").value = "Moreanna";
-        document.getElementById("char-class-select").value = "Druid";
-        document.getElementById("paste-input").value = [
-          "HTHNSpeedrunDB_Char = {",
-          "  [34] = 98.45,",
-          "  [543] = 149.12,",
-          "  [632] = 131.88,",
-          "  [657] = 241.05,",
-          "  [994] = 268.30,",
-          "  [1176] = 190.14,",
-          "  [1492] = 165.72,",
-          "  [1841] = 160.09,",
-          "  [2285] = 574.50,",
-          "  [2521] = 194.80,",
-          "  [2648] = 189.25,",
-          "}"
-        ].join("\n");
-        updateLivePreview();
-        showToast("Loaded sample 11/11 Lua table—click Save to Leaderboard!", "info");
-      };
-
-      document.getElementById("empty-load-sample").onclick = () => {
-        runners = JSON.parse(JSON.stringify(DEFAULT_RUNNERS));
-        saveRunners();
-        renderAll();
-        showToast("Restored sample runners.", "success");
-      };
-
       // Save to Leaderboard (Merges faster PBs if character already exists)
       document.getElementById("submit-run-btn").onclick = () => {
         const nameInput = document.getElementById("char-name-input").value.trim();
@@ -1265,7 +1193,7 @@
       };
 
       // Clear All Standings
-      document.getElementById("clear-demo-btn").onclick = () => {
+      document.getElementById("clear-board-btn").onclick = () => {
         showConfirmModal(
           "Clear All Standings",
           "Remove all runners and saved times from local browser storage?",
@@ -1277,27 +1205,6 @@
             showToast("Leaderboard cleared.", "info");
           }
         );
-      };
-
-      // Export & Import JSON Modals
-      document.getElementById("export-json-btn").onclick = () => {
-        openIOModal({
-          title: "Export Leaderboard JSON",
-          desc: "Copy this JSON backup to share or archive leaderboard standings.",
-          value: JSON.stringify(runners, null, 2),
-          readOnly: true,
-          showImport: false
-        });
-      };
-
-      document.getElementById("import-json-btn").onclick = () => {
-        openIOModal({
-          title: "Import Leaderboard JSON",
-          desc: "Paste an exported HTHN leaderboard JSON array below to import and merge PBs.",
-          value: "",
-          readOnly: false,
-          showImport: true
-        });
       };
 
       document.getElementById("io-modal-close").onclick = () => {
