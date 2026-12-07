@@ -14,11 +14,15 @@ const VALID_DUNGEON_IDS = new Set([34, 543, 632, 657, 994, 1176, 1492, 1841, 228
 
 // Ensure persistent data directory and JSON store exist
 function ensureDataStore() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(DATA_FILE)) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify([], null, 2), "utf8");
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(DATA_FILE)) {
+      fs.writeFileSync(DATA_FILE, JSON.stringify([], null, 2), "utf8");
+    }
+  } catch (err) {
+    console.error("Error initializing data store:", err);
   }
 }
 
@@ -36,9 +40,15 @@ function readRunners() {
 
 function writeRunners(runners) {
   ensureDataStore();
-  const tmpFile = `${DATA_FILE}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(runners, null, 2), "utf8");
-  fs.renameSync(tmpFile, DATA_FILE);
+  try {
+    const tmpFile = `${DATA_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(runners, null, 2), "utf8");
+    fs.renameSync(tmpFile, DATA_FILE);
+  } catch (err) {
+    console.error("Error writing runners.json:", err);
+    // Fallback direct write if atomic rename fails across mount boundaries
+    fs.writeFileSync(DATA_FILE, JSON.stringify(runners, null, 2), "utf8");
+  }
 }
 
 function sanitizeTimes(rawTimes) {
@@ -58,6 +68,11 @@ app.use(express.json({ limit: "256kb" }));
 
 // Serve index.html, 2cw.png, and static assets from root
 app.use(express.static(__dirname));
+
+// Health check endpoint for Railway
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok" });
+});
 
 // GET all shared guild runners
 app.get("/api/runners", (req, res) => {
@@ -150,7 +165,12 @@ app.post("/api/admin/clear", (req, res) => {
   res.json({ runners: [] });
 });
 
-app.listen(PORT, () => {
+// Explicit fallback to index.html for root
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
+app.listen(PORT, "0.0.0.0", () => {
   ensureDataStore();
   console.log(`HTHN Speedrun Leaderboard running on port ${PORT} (data: ${DATA_FILE})`);
 });
