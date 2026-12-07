@@ -396,6 +396,77 @@
 
       </main>
     </div>
+
+    <!-- Collapsible Speedrun Guide Dropdown Container -->
+    <section class="hthn-card rounded-2xl mt-6 shadow-xl overflow-hidden">
+      <button
+        id="toggle-guide-btn"
+        type="button"
+        aria-expanded="false"
+        class="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-white/[0.03] transition cursor-pointer"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#6E8A7D]/20 border hthn-border text-base shrink-0">📖</span>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-bold text-white">HTHN Speedrun Tracker — How It Works &amp; Rules Guide</h2>
+            <p class="text-xs text-gray-400 truncate">Click to expand addon mechanics, slash commands, dungeon rules, and submission steps</p>
+          </div>
+        </div>
+        <span id="guide-chevron" class="text-gray-400 text-xs font-mono shrink-0 transition-transform duration-200">▼</span>
+      </button>
+
+      <div id="guide-drawer" class="hidden px-5 sm:px-6 pb-6 pt-2 border-t border-[#6E8A7D]/25">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3 text-xs sm:text-sm">
+
+          <!-- Column 1: How the Timer Works -->
+          <div class="rounded-xl bg-[#0b0e0d]/90 border hthn-border p-4">
+            <h3 class="font-bold text-[#8aa89a] uppercase tracking-wider text-xs mb-2.5 flex items-center gap-1.5">
+              <span>⏱️</span>
+              <span>1. Timer &amp; Run Rules</span>
+            </h3>
+            <ul class="space-y-2 text-gray-300 text-xs leading-relaxed">
+              <li><strong class="text-white">Normal Difficulty Only:</strong> Enter any of the 11 supported linear dungeons on <span class="text-[#8aa89a] font-semibold">Normal</span> difficulty to activate the on-screen timer.</li>
+              <li><strong class="text-white">Auto-Start on Pull:</strong> The clock begins automatically the moment you enter combat (<code class="px-1 py-0.5 rounded bg-white/10 font-mono text-[11px]">PLAYER_REGEN_DISABLED</code>).</li>
+              <li><strong class="text-white">Full Boss Clear:</strong> Every boss in the dungeon must be defeated. Wiping or leaving early does not wipe your timer—complete all bosses to stop the clock.</li>
+              <li><strong class="text-white">Proof Screenshot:</strong> Beating your Personal Best triggers a celebration alert, a <strong class="text-white">SHARE PB TO GUILD</strong> button, and an automatic screenshot 0.5s after the final boss dies.</li>
+            </ul>
+          </div>
+
+          <!-- Column 2: In-Game Controls & Commands -->
+          <div class="rounded-xl bg-[#0b0e0d]/90 border hthn-border p-4">
+            <h3 class="font-bold text-[#8aa89a] uppercase tracking-wider text-xs mb-2.5 flex items-center gap-1.5">
+              <span>⌨️</span>
+              <span>2. Addon Menu &amp; Commands</span>
+            </h3>
+            <p class="text-gray-300 text-xs leading-relaxed mb-2.5">
+              Click the <strong class="text-white">HTHN Speedrun</strong> minimap icon or type <code class="px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-mono text-[11px]">/hthnsr</code> to open the control panel:
+            </p>
+            <ul class="space-y-1.5 text-xs font-mono text-gray-300">
+              <li><span class="text-emerald-300">/hthnsr</span> <span class="font-sans text-gray-400">— Toggle control panel</span></li>
+              <li><span class="text-emerald-300">/hthnsr export</span> <span class="font-sans text-gray-400">— Open web export string box</span></li>
+              <li><span class="text-emerald-300">/hthnsr list</span> <span class="font-sans text-gray-400">— Print all 11 dungeon PBs in chat</span></li>
+              <li><span class="text-emerald-300">/hthnsr show</span> <span class="font-sans text-gray-400">— Unlock &amp; reposition timer frame</span></li>
+              <li><span class="text-emerald-300">/hthnsr share</span> <span class="font-sans text-gray-400">— Post latest PB to Guild chat</span></li>
+            </ul>
+          </div>
+
+          <!-- Column 3: Submitting to the Leaderboard -->
+          <div class="rounded-xl bg-[#0b0e0d]/90 border hthn-border p-4">
+            <h3 class="font-bold text-[#8aa89a] uppercase tracking-wider text-xs mb-2.5 flex items-center gap-1.5">
+              <span>🏆</span>
+              <span>3. Posting Your Times Here</span>
+            </h3>
+            <ol class="space-y-2 text-gray-300 text-xs leading-relaxed list-decimal list-inside">
+              <li>In WoW, click <strong class="text-white">EXPORT</strong> in the addon menu (or run <code class="px-1 py-0.5 rounded bg-white/10 text-emerald-300 font-mono text-[11px]">/hthnsr export</code>) and press <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-gray-200 font-mono text-[11px]">Ctrl+C</kbd>.</li>
+              <li>Alternatively, drag &amp; drop <code class="px-1 py-0.5 rounded bg-white/10 text-amber-300 font-mono text-[11px]">HTHN_Speedrun.lua</code> from your <span class="font-mono">SavedVariables</span> folder after a <code class="px-1 py-0.5 rounded bg-white/10 font-mono text-[11px]">/reload</code>.</li>
+              <li>Paste into <strong class="text-white">Submit Run Times</strong> above and click <strong class="text-white">Save to Leaderboard</strong>. Faster times automatically update your existing PBs.</li>
+              <li><strong class="text-amber-300">Overall Ranking:</strong> Runners with all <span class="font-mono">11/11</span> dungeons cleared rank first by lowest combined Total Time.</li>
+            </ol>
+          </div>
+
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -882,14 +953,14 @@
             const isGuildBest = hasTime && dungeonRecords[d.id] === t;
 
             return `
-              <div class="rounded-lg bg-[#121715] border ${isGuildBest ? "border-amber-400/45" : "border-[#6E8A7D]/25"} px-3 py-2 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-xs font-medium text-gray-200 truncate flex items-center gap-1.5">
-                    <span>${d.emoji}</span>
+              <div class="rounded-lg bg-[#121715] border ${isGuildBest ? "border-amber-400/45" : "border-[#6E8A7D]/25"} px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-medium text-gray-200 leading-snug flex items-center gap-1.5">
+                    <span class="shrink-0">${d.emoji}</span>
                     <span>${escapeHtml(d.name)}</span>
-                    ${isGuildBest ? `<span title="Fastest Guild Time" class="text-[11px]">👑</span>` : ""}
+                    ${isGuildBest ? `<span title="Fastest Guild Time" class="text-[11px] shrink-0">👑</span>` : ""}
                   </div>
-                  <div class="text-[10px] text-gray-500">${escapeHtml(d.expansion)}</div>
+                  <div class="text-[10px] text-gray-500 mt-0.5">${escapeHtml(d.expansion)}</div>
                 </div>
                 <div class="shrink-0 font-mono text-xs font-bold ${hasTime ? "text-emerald-400 pb-glow" : "text-amber-400"}">
                   ${hasTime ? formatTime(t) : "TBD"}
@@ -905,39 +976,16 @@
                   ${escapeHtml(runner.name)}'s 11-Dungeon Breakdown (${stats.completedCount}/11 • Total: ${stats.isFullClear ? formatTime(stats.totalSeconds) : "TBD"})
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button data-action="copy-summary" data-id="${runner.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#6E8A7D]/25 hover:bg-[#6E8A7D]/40 text-white border hthn-border transition cursor-pointer">
-                    Copy Discord / Guild Summary
-                  </button>
-                  <button data-action="copy-export" data-id="${runner.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer">
-                    Copy HTHN_SR String
-                  </button>
                   <button data-action="delete-runner" data-id="${runner.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 hover:bg-red-500/25 text-red-300 border border-red-500/30 transition cursor-pointer">
                     Remove
                   </button>
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 ${dungeonCardsHtml}
               </div>
             </td>
           `;
-
-          detailTr.querySelector('[data-action="copy-summary"]').onclick = (e) => {
-            e.stopPropagation();
-            const lines = [`[HTHN Speedrun] ${runner.name} (${stats.completedCount}/11):`];
-            for (const d of DUNGEONS) {
-              const t = runner.times?.[d.id];
-              lines.push(`• ${d.name}: ${t ? formatTime(t) : "TBD"}`);
-            }
-            lines.push(`Total Time: ${stats.isFullClear ? formatTime(stats.totalSeconds) : "TBD"}`);
-            copyTextToClipboard(lines.join("\n"), `Copied ${runner.name}'s Discord/Guild summary!`);
-          };
-
-          detailTr.querySelector('[data-action="copy-export"]').onclick = (e) => {
-            e.stopPropagation();
-            const str = buildExportString(runner.name, runner.times || {});
-            copyTextToClipboard(str, `Copied ${runner.name}'s HTHN_SR export string!`);
-          };
 
           detailTr.querySelector('[data-action="delete-runner"]').onclick = (e) => {
             e.stopPropagation();
@@ -1025,6 +1073,20 @@
       document.getElementById("toggle-help-btn").onclick = () => {
         document.getElementById("help-drawer").classList.toggle("hidden");
       };
+
+      // Bottom Guide Dropdown Toggle
+      const toggleGuideBtn = document.getElementById("toggle-guide-btn");
+      const guideDrawer = document.getElementById("guide-drawer");
+      const guideChevron = document.getElementById("guide-chevron");
+      if (toggleGuideBtn && guideDrawer) {
+        toggleGuideBtn.onclick = () => {
+          const isHidden = guideDrawer.classList.toggle("hidden");
+          toggleGuideBtn.setAttribute("aria-expanded", String(!isHidden));
+          if (guideChevron) {
+            guideChevron.classList.toggle("rotate-180", !isHidden);
+          }
+        };
+      }
 
       // Copy SavedVariables Path
       document.getElementById("copy-path-btn").onclick = () => {
