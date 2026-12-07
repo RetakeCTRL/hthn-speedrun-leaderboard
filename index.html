@@ -471,179 +471,28 @@
 
   <script>
     // ==========================================
-    // 1. SUPPORTED 11 DUNGEONS & CONSTANTS
+    // 4. STORAGE & UI FEEDBACK (Railway Shared API + Local Fallback)
     // ==========================================
-    const DUNGEONS = [
-      { id: 34,   emoji: "⛓️", name: "The Stockade",              expansion: "Classic",        bosses: 3 },
-      { id: 543,  emoji: "🏰", name: "Hellfire Ramparts",         expansion: "TBC",            bosses: 3 },
-      { id: 632,  emoji: "👻", name: "The Forge of Souls",        expansion: "WotLK",          bosses: 2 },
-      { id: 657,  emoji: "🌪️", name: "The Vortex Pinnacle",       expansion: "Cataclysm",      bosses: 3 },
-      { id: 994,  emoji: "🏯", name: "Mogu'shan Palace",          expansion: "MoP",            bosses: 3 },
-      { id: 1176, emoji: "🌑", name: "Shadowmoon Burial Grounds", expansion: "WoD",            bosses: 4 },
-      { id: 1492, emoji: "⛵", name: "Maw of Souls",              expansion: "Legion",         bosses: 3 },
-      { id: 1841, emoji: "🍄", name: "The Underrot",              expansion: "BfA",            bosses: 4 },
-      { id: 2285, emoji: "🪽", name: "Spires of Ascension",       expansion: "Shadowlands",    bosses: 4 },
-      { id: 2521, emoji: "🐉", name: "Ruby Life Pools",           expansion: "Dragonflight",   bosses: 3 },
-      { id: 2648, emoji: "⚡", name: "The Rookery",               expansion: "The War Within", bosses: 3 },
-    ];
+    let usingSharedBackend = false;
 
-    const CLASS_COLORS = {
-      "Death Knight": "#C41E3A",
-      "Demon Hunter": "#A330C9",
-      "Druid":        "#FF7C0A",
-      "Evoker":       "#33937F",
-      "Hunter":       "#AAD372",
-      "Mage":         "#3FC7EB",
-      "Monk":         "#00FF98",
-      "Paladin":      "#F48CBA",
-      "Priest":       "#FFFFFF",
-      "Rogue":        "#FFF468",
-      "Shaman":       "#0070DD",
-      "Warlock":      "#8788EE",
-      "Warrior":      "#C69B6D",
-      "Unknown":      "#8aa89a"
-    };
-
-    const STORAGE_KEY = "hthn_speedrun_leaderboard_v2";
-
-    // ==========================================
-    // 2. STATE & FORMATTING HELPERS
-    // ==========================================
-    let runners = [];
-    let activeFilter = "ALL"; // "ALL" or numeric dungeon ID
-    let expandedRunnerId = null;
-
-    function formatTime(seconds) {
-      if (seconds === null || seconds === undefined || isNaN(seconds) || seconds <= 0) {
-        return "TBD";
-      }
-      const mins = Math.floor(seconds / 60);
-      const secs = Math.floor(seconds % 60);
-      const ms = Math.floor(Math.round((seconds - Math.floor(seconds)) * 100));
-      if (ms === 100) {
-        return formatTime(Math.floor(seconds) + 1);
-      }
-      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
-    }
-
-    function parseFormattedTimeToSeconds(timeStr) {
-      const match = String(timeStr).trim().match(/^(\d{1,3}):(\d{2})(?:\.(\d{1,2}))?$/);
-      if (!match) return null;
-      const mins = parseInt(match[1], 10);
-      const secs = parseInt(match[2], 10);
-      const centis = match[3] ? parseInt(match[3].padEnd(2, "0"), 10) : 0;
-      return mins * 60 + secs + centis / 100;
-    }
-
-    function parseTimeToken(token) {
-      const clean = String(token || "").trim();
-      if (!clean || clean.toUpperCase() === "TBD" || clean.toUpperCase() === "NONE") return null;
-      if (clean.includes(":")) {
-        return parseFormattedTimeToSeconds(clean);
-      }
-      const num = parseFloat(clean);
-      return (!isNaN(num) && num > 0) ? Number(num.toFixed(2)) : null;
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    // ==========================================
-    // 3. MULTI-FORMAT PARSER (Lua, Chat, HTHN_SR)
-    // ==========================================
-    function parseSpeedrunInput(rawText) {
-      const result = {
-        characterName: null,
-        times: {}
-      };
-      if (!rawText || !rawText.trim()) return result;
-
-      const text = rawText.trim();
-      const validIds = new Set(DUNGEONS.map(d => d.id));
-
-      // 1) Compact export string: `HTHN_SR:Character|id=time,...` (also supports `;` separator)
-      const compactMatch = text.match(/HTHN_SR:([^|\r\n]+)\|([^\r\n]+)/i);
-      if (compactMatch) {
-        result.characterName = compactMatch[1].trim();
-        const items = compactMatch[2].split(/[,;]/);
-        for (const item of items) {
-          const [idPart, valPart] = item.split("=");
-          const id = parseInt(idPart, 10);
-          const sec = parseTimeToken(valPart);
-          if (validIds.has(id) && sec !== null && sec > 0) {
-            result.times[id] = Number(sec.toFixed(2));
+    async function loadRunners() {
+      try {
+        const res = await fetch("/api/runners", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.runners)) {
+            runners = data.runners;
+            usingSharedBackend = true;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(runners));
+            } catch (_) {}
+            return;
           }
         }
-        if (Object.keys(result.times).length > 0) return result;
+      } catch (err) {
+        console.warn("Shared API unavailable, falling back to localStorage:", err);
       }
 
-      // 2) Raw SavedVariables Lua table: `[632] = 134.24`
-      const luaEntryRegex = /\[\s*(\d+)\s*\]\s*=\s*([0-9]+(?:\.[0-9]+)?)/g;
-      let luaMatch;
-      while ((luaMatch = luaEntryRegex.exec(text)) !== null) {
-        const id = parseInt(luaMatch[1], 10);
-        const sec = parseFloat(luaMatch[2]);
-        if (validIds.has(id) && !isNaN(sec) && sec > 0) {
-          result.times[id] = Number(sec.toFixed(2));
-        }
-      }
-
-      // 3) `/hthnsr list` chat lines: `The Forge of Souls: 02:14.24`
-      for (const dungeon of DUNGEONS) {
-        const escapedName = dungeon.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const chatRegex = new RegExp(escapedName + "\\s*:\\s*(\\d{1,3}:\\d{2}(?:\\.\\d{1,2})?)", "i");
-        const chatMatch = text.match(chatRegex);
-        if (chatMatch) {
-          const sec = parseFormattedTimeToSeconds(chatMatch[1]);
-          if (sec !== null && sec > 0) {
-            result.times[dungeon.id] = Number(sec.toFixed(2));
-          }
-        }
-      }
-
-      return result;
-    }
-
-    function buildExportString(name, timesObj) {
-      const cleanName = (name || "Runner").replace(/[|;,]/g, "").trim() || "Runner";
-      const entries = [];
-      for (const d of DUNGEONS) {
-        const t = timesObj[d.id];
-        if (typeof t === "number" && t > 0) {
-          entries.push(`${d.id}=${formatTime(t)}`);
-        }
-      }
-      return `HTHN_SR:${cleanName}|${entries.join(",")}`;
-    }
-
-    function computeRunnerStats(runner) {
-      let completedCount = 0;
-      let totalSeconds = 0;
-      for (const d of DUNGEONS) {
-        const t = runner.times ? runner.times[d.id] : null;
-        if (typeof t === "number" && t > 0) {
-          completedCount++;
-          totalSeconds += t;
-        }
-      }
-      const isFullClear = completedCount === DUNGEONS.length;
-      return {
-        completedCount,
-        totalDungeons: DUNGEONS.length,
-        isFullClear,
-        totalSeconds: isFullClear ? Number(totalSeconds.toFixed(2)) : null
-      };
-    }
-
-    // ==========================================
-    // 4. STORAGE & UI FEEDBACK
-    // ==========================================
-    function loadRunners() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
@@ -657,10 +506,10 @@
         console.error("Failed to load leaderboard storage:", err);
       }
       runners = [];
-      saveRunners();
+      saveRunnersLocal();
     }
 
-    function saveRunners() {
+    function saveRunnersLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(runners));
       } catch (err) {
@@ -991,11 +840,28 @@
             e.stopPropagation();
             showConfirmModal(
               "Remove Runner",
-              `Remove ${runner.name} and their recorded times from this leaderboard?`,
-              () => {
-                runners = runners.filter(r => r.id !== runner.id);
+              `Remove ${runner.name} and their recorded times from the guild leaderboard?`,
+              async () => {
+                if (usingSharedBackend) {
+                  try {
+                    const res = await fetch(`/api/runners/${encodeURIComponent(runner.id)}`, {
+                      method: "DELETE"
+                    });
+                    if (res.ok) {
+                      const data = await res.json();
+                      runners = Array.isArray(data.runners) ? data.runners : runners.filter(r => r.id !== runner.id);
+                    } else {
+                      throw new Error("Delete failed");
+                    }
+                  } catch (err) {
+                    showToast("Failed to remove runner from server.", "error");
+                    return;
+                  }
+                } else {
+                  runners = runners.filter(r => r.id !== runner.id);
+                }
                 if (expandedRunnerId === runner.id) expandedRunnerId = null;
-                saveRunners();
+                saveRunnersLocal();
                 renderAll();
                 showToast(`Removed ${runner.name}.`, "info");
               }
@@ -1057,17 +923,17 @@
         const parsed = parseSpeedrunInput(content);
         const count = Object.keys(parsed.times).length;
         if (count > 0) {
-          showToast(`Parsed ${count} dungeon PB${count === 1 ? "" : "s"} from ${file.name}!`, "success");
-        } else {
-          showToast("File loaded, but no valid dungeon times were detected.", "warn");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    document.addEventListener("DOMContentLoaded", () => {
-      loadRunners();
+    document.addEventListener("DOMContentLoaded", async () => {
+      await loadRunners();
       renderAll();
+
+      // Auto-refresh shared standings every 30s so guildies see new runs live
+      if (usingSharedBackend) {
+        setInterval(async () => {
+          await loadRunners();
+          renderAll();
+        }, 30000);
+      }
 
       // Help Drawer Toggle
       document.getElementById("toggle-help-btn").onclick = () => {
@@ -1084,62 +950,8 @@
           toggleGuideBtn.setAttribute("aria-expanded", String(!isHidden));
           if (guideChevron) {
             guideChevron.classList.toggle("rotate-180", !isHidden);
-          }
-        };
-      }
-
-      // Copy SavedVariables Path
-      document.getElementById("copy-path-btn").onclick = () => {
-        const pathText = document.getElementById("sv-path-text").textContent;
-        copyTextToClipboard(pathText, "SavedVariables path copied!");
-      };
-
-      // Drag-and-Drop File Zone
-      const dropZone = document.getElementById("drop-zone");
-      const fileInput = document.getElementById("file-input");
-
-      dropZone.onclick = () => fileInput.click();
-      dropZone.onkeydown = (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          fileInput.click();
-        }
-      };
-
-      fileInput.onchange = (e) => {
-        if (e.target.files && e.target.files[0]) {
-          handleLuaFileUpload(e.target.files[0]);
-        }
-      };
-
-      dropZone.ondragover = (e) => {
-        e.preventDefault();
-        dropZone.classList.add("border-[#6E8A7D]", "bg-[#6E8A7D]/15");
-      };
-      dropZone.ondragleave = () => {
-        dropZone.classList.remove("border-[#6E8A7D]", "bg-[#6E8A7D]/15");
-      };
-      dropZone.ondrop = (e) => {
-        e.preventDefault();
-        dropZone.classList.remove("border-[#6E8A7D]", "bg-[#6E8A7D]/15");
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-          handleLuaFileUpload(e.dataTransfer.files[0]);
-        }
-      };
-
-      // Paste input live preview
-      document.getElementById("paste-input").addEventListener("input", updateLivePreview);
-
-      // Clear input button
-      document.getElementById("clear-input-btn").onclick = () => {
-        document.getElementById("paste-input").value = "";
-        document.getElementById("loaded-file-badge").classList.add("hidden");
-        fileInput.value = "";
-        updateLivePreview();
-      };
-
-      // Save to Leaderboard (Merges faster PBs if character already exists)
-      document.getElementById("submit-run-btn").onclick = () => {
+      // Save to Leaderboard (Syncs globally via Railway API, with localStorage fallback)
+      document.getElementById("submit-run-btn").onclick = async () => {
         const nameInput = document.getElementById("char-name-input").value.trim();
         const classInput = document.getElementById("char-class-select").value;
         const rawText = document.getElementById("paste-input").value;
@@ -1159,78 +971,132 @@
           return;
         }
 
-        const existingIndex = runners.findIndex(
-          r => r.name.toLowerCase() === charName.toLowerCase()
-        );
+        const submitBtn = document.getElementById("submit-run-btn");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
 
-        if (existingIndex !== -1) {
-          const existing = runners[existingIndex];
-          const mergedTimes = { ...(existing.times || {}) };
-          let improvedCount = 0;
+        try {
+          if (usingSharedBackend) {
+            const res = await fetch("/api/runners", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                name: charName,
+                wowClass: classInput,
+                times: newTimes
+              })
+            });
 
-          for (const [idStr, sec] of Object.entries(newTimes)) {
-            const id = Number(idStr);
-            if (!mergedTimes[id] || sec < mergedTimes[id]) {
-              mergedTimes[id] = sec;
-              improvedCount++;
+            if (!res.ok) {
+              const errData = await res.json().catch(() => ({}));
+              throw new Error(errData.error || "Server error saving run times.");
+            }
+
+            const data = await res.json();
+            runners = data.runners || [];
+            expandedRunnerId = data.runnerId || null;
+
+            if (data.isNew) {
+              showToast(`Added ${charName} to the guild leaderboard!`, "success");
+            } else {
+              showToast(`Updated ${charName} (${data.improvedCount} new or faster PB${data.improvedCount === 1 ? "" : "s"})!`, "success");
+            }
+          } else {
+            const existingIndex = runners.findIndex(
+              r => r.name.toLowerCase() === charName.toLowerCase()
+            );
+
+            if (existingIndex !== -1) {
+              const existing = runners[existingIndex];
+              const mergedTimes = { ...(existing.times || {}) };
+              let improvedCount = 0;
+
+              for (const [idStr, sec] of Object.entries(newTimes)) {
+                const id = Number(idStr);
+                if (!mergedTimes[id] || sec < mergedTimes[id]) {
+                  mergedTimes[id] = sec;
+                  improvedCount++;
+                }
+              }
+
+              runners[existingIndex] = {
+                ...existing,
+                name: charName,
+                wowClass: classInput !== "Unknown" ? classInput : existing.wowClass,
+                times: mergedTimes,
+                updatedAt: new Date().toISOString()
+              };
+              expandedRunnerId = runners[existingIndex].id;
+              showToast(`Updated ${charName} (${improvedCount} new or faster PB${improvedCount === 1 ? "" : "s"})!`, "success");
+            } else {
+              const newEntry = {
+                id: "runner-" + Date.now(),
+                name: charName,
+                wowClass: classInput,
+                times: newTimes,
+                updatedAt: new Date().toISOString()
+              };
+              runners.push(newEntry);
+              expandedRunnerId = newEntry.id;
+              showToast(`Added ${charName} to the leaderboard!`, "success");
             }
           }
 
-          runners[existingIndex] = {
-            ...existing,
-            name: charName,
-            wowClass: classInput !== "Unknown" ? classInput : existing.wowClass,
-            times: mergedTimes,
-            updatedAt: new Date().toISOString()
-          };
-          expandedRunnerId = runners[existingIndex].id;
-          showToast(`Updated ${charName} (${improvedCount} new or faster PB${improvedCount === 1 ? "" : "s"})!`, "success");
-        } else {
-          const newEntry = {
-            id: "runner-" + Date.now(),
-            name: charName,
-            wowClass: classInput,
-            times: newTimes,
-            updatedAt: new Date().toISOString()
-          };
-          runners.push(newEntry);
-          expandedRunnerId = newEntry.id;
-          showToast(`Added ${charName} to the leaderboard!`, "success");
+          saveRunnersLocal();
+          renderAll();
+          document.getElementById("paste-input").value = "";
+          document.getElementById("loaded-file-badge").classList.add("hidden");
+          fileInput.value = "";
+          updateLivePreview();
+        } catch (err) {
+          showToast(err.message || "Failed to save run times.", "error");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Save to Leaderboard";
         }
-
-        saveRunners();
-        renderAll();
-        document.getElementById("paste-input").value = "";
-        document.getElementById("loaded-file-badge").classList.add("hidden");
-        fileInput.value = "";
-        updateLivePreview();
       };
 
-      // Clear All Standings (Hidden Admin Command: ?admin=clear or console hthnClearAll())
-      window.hthnClearAll = (skipPrompt = false) => {
-        const executeClear = () => {
+      // Clear All Standings (Hidden Admin Command: ?admin=clear&secret=... or console hthnClearAll('secret'))
+      window.hthnClearAll = (secretOrSkip = "") => {
+        const secret = typeof secretOrSkip === "string" ? secretOrSkip : (new URLSearchParams(window.location.search).get("secret") || "");
+        const executeClear = async () => {
+          if (usingSharedBackend) {
+            try {
+              const res = await fetch("/api/admin/clear", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "x-admin-secret": secret
+                },
+                body: JSON.stringify({ secret })
+              });
+              if (!res.ok) {
+                showToast("Unauthorized: invalid ADMIN_SECRET.", "error");
+                return;
+              }
+            } catch (err) {
+              showToast("Failed to reach server to clear standings.", "error");
+              return;
+            }
+          }
           runners = [];
           expandedRunnerId = null;
-          saveRunners();
+          saveRunnersLocal();
           renderAll();
           showToast("Leaderboard standings cleared.", "info");
         };
 
-        if (skipPrompt) {
-          executeClear();
-        } else {
-          showConfirmModal(
-            "Clear All Standings",
-            "Remove all runners and saved times from local browser storage?",
-            executeClear
-          );
-        }
+        showConfirmModal(
+          "Clear All Standings",
+          "Remove all runners and saved times from the shared leaderboard?",
+          executeClear
+        );
       };
 
-      // Trigger via URL parameter: ?admin=clear
+      // Trigger via URL parameter: ?admin=clear&secret=YOUR_ADMIN_SECRET
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get("admin") === "clear") {
-        window.hthnClearAll(false);
+        window.hthnClearAll(urlParams.get("secret") || "");
         window.history.replaceState({}, document.title, window.location.pathname);
       }
 
