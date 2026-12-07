@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTHN | Speedrun Tracker Leaderboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            hthn: {
+              bg: '#0b0e0d',
+              card: '#121715',
+              panel: '#161c1a',
+              sage: '#6E8A7D',
+              sageLight: '#8aa89a',
+              sageDark: '#4f665b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Base dark background and subtle sage radial lighting */
+    body {
+      background-color: #0b0e0d;
+      color: #e5ece9;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(110, 138, 125, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(110, 138, 125, 0.06) 0%, transparent 45%);
+    }
+
+    .hthn-border {
+      border-color: rgba(110, 138, 125, 0.35);
+    }
+
+    .hthn-card {
+      background: rgba(18, 23, 21, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(110, 138, 125, 0.35);
+    }
+
+    .pb-glow {
+      text-shadow: 0 0 12px rgba(34, 197, 94, 0.35);
+    }
+
+    .gold-glow {
+      text-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
+
+    /* Top site banner frame and vignette blend into #0b0e0d */
+    .hthn-banner-frame {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(110, 138, 125, 0.42);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+    }
+
+    .hthn-banner-vignette::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(11, 14, 13, 0.32) 0%, rgba(11, 14, 13, 0.05) 28%, rgba(11, 14, 13, 0.12) 72%, rgba(11, 14, 13, 0.45) 100%),
+        linear-gradient(180deg, rgba(11, 14, 13, 0.14) 0%, rgba(11, 14, 13, 0.25) 68%, rgba(11, 14, 13, 0.88) 100%);
+    }
+
+    /* Clean horizontal scrollbar for dungeon filter pills */
+    .no-scrollbar::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar-track {
+      background: rgba(18, 23, 21, 0.6);
+      border-radius: 9999px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(110, 138, 125, 0.35);
+      border-radius: 9999px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(110, 138, 125, 0.6);
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-[#6E8A7D]/30 selection:text-white">
+
+  <!-- Toast Notification Container (No alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal (No confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="hthn-card rounded-xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="text-xl">💀</span>
+        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirm Action</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-gray-300 leading-relaxed mb-6">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-lg text-sm font-medium bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 transition cursor-pointer">
+          Cancel
+        </button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600/80 hover:bg-red-600 text-white border border-red-400/30 transition cursor-pointer">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export / Import JSON Modal -->
+  <div id="io-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="hthn-card rounded-xl max-w-xl w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-lg">💀</span>
+          <h3 id="io-modal-title" class="text-lg font-bold text-white">Leaderboard Data</h3>
+        </div>
+        <button id="io-modal-close" class="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer" aria-label="Close modal">
+          ✕
+        </button>
+      </div>
+      <p id="io-modal-desc" class="text-xs sm:text-sm text-gray-300 mb-3"></p>
+      <textarea id="io-modal-textarea" rows="8" class="w-full rounded-lg bg-[#0b0e0d] border hthn-border p-3 font-mono text-xs text-emerald-300 focus:outline-none focus:border-[#6E8A7D] resize-y" placeholder="Paste JSON backup here..."></textarea>
+      <div class="flex flex-wrap items-center justify-end gap-3 mt-4">
+        <button id="io-modal-copy" class="px-4 py-2 rounded-lg text-sm font-semibold bg-[#6E8A7D] hover:bg-[#5d776b] text-white transition cursor-pointer">
+          Copy to Clipboard
+        </button>
+        <button id="io-modal-apply" class="hidden px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+          Import &amp; Merge Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Page Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Responsive Top Site Banner -->
+    <div class="hthn-banner-frame hthn-banner-vignette rounded-2xl mb-5 bg-[#121715]">
+      <img
+        src="./sitebanner.jpg"
+        alt="Honour The Hallowed Night site banner"
+        onerror="this.onerror=null;this.src='https://placehold.co/1200x200/121715/6E8A7D?text=Honour+The+Hallowed+Night';"
+        class="w-full h-24 sm:h-32 md:h-36 lg:h-40 object-cover object-left sm:object-center block"
+      />
+      <div class="hidden sm:flex items-center justify-between px-5 py-2.5 bg-[#121715]/90 border-t border-[#6E8A7D]/25 text-xs text-gray-300">
+        <span class="font-semibold tracking-wide text-[#8aa89a]">RAID &amp; DUNGEON DIVISION</span>
+        <span class="font-mono text-[11px] text-gray-400">11 Linear Dungeons • Normal • Solo PBs</span>
+      </div>
+    </div>
+
+    <!-- Header Card (No header pill badge) -->
+    <header class="hthn-card rounded-2xl p-5 sm:p-7 mb-6 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#6E8A7D]/20 border hthn-border text-xl shadow-inner shrink-0">
+            💀
+          </span>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              <span class="text-[#6E8A7D]">HTHN</span> <span class="text-gray-500 font-normal">|</span> Speedrun Tracker Leaderboard
+            </h1>
+            <p class="text-xs sm:text-sm text-gray-400 mt-1">
+              Solo Normal-difficulty linear dungeon speedrun standings across 11 supported instances.
+            </p>
+          </div>
+        </div>
+
+        <!-- Header Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="toggle-help-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#6E8A7D]/15 hover:bg-[#6E8A7D]/25 text-[#b5cdc2] border hthn-border transition flex items-center gap-2 cursor-pointer">
+            <span>📁</span>
+            <span>SavedVariables &amp; Export Help</span>
+          </button>
+          <button id="export-json-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer">
+            Export JSON
+          </button>
+          <button id="import-json-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer">
+            Import JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Quick-Help Drawer -->
+      <div id="help-drawer" class="hidden mt-5 pt-5 border-t border-[#6E8A7D]/25">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div class="rounded-xl bg-[#0b0e0d]/90 border hthn-border p-4">
+            <h3 class="font-semibold text-[#8aa89a] uppercase tracking-wider text-xs mb-2">1. Drag-and-Drop SavedVariables</h3>
+            <p class="text-gray-300 mb-2">
+              WoW writes your recorded Personal Bests to disk whenever you <code class="px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-mono">/reload</code> or log out:
+            </p>
+            <div class="flex items-center justify-between gap-2 bg-black/60 border border-white/10 rounded-lg p-2.5 font-mono text-[11px] sm:text-xs text-amber-300 overflow-x-auto">
+              <span id="sv-path-text" class="whitespace-nowrap">_retail_\WTF\Account\&lt;ACCOUNT&gt;\&lt;Realm&gt;\&lt;Character&gt;\SavedVariables\HTHN_Speedrun.lua</span>
+              <button id="copy-path-btn" class="shrink-0 px-2.5 py-1 rounded bg-[#6E8A7D]/30 hover:bg-[#6E8A7D]/50 text-white text-[11px] font-sans font-medium transition cursor-pointer">
+                Copy
+              </button>
+            </div>
+          </div>
+          <div class="rounded-xl bg-[#0b0e0d]/90 border hthn-border p-4">
+            <h3 class="font-semibold text-[#8aa89a] uppercase tracking-wider text-xs mb-2">2. In-Game Export, Chat List &amp; TBD Rule</h3>
+            <p class="text-gray-300 mb-2">
+              Open the HTHN Speedrun panel and click <strong class="text-white">EXPORT PBs FOR WEB</strong> (or type <code class="px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-mono">/hthnsr export</code>) to copy an <code class="px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-mono">HTHN_SR:...</code> string, or paste <code class="px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-mono">/hthnsr list</code> chat output directly into the submission box.
+            </p>
+            <p class="text-gray-400 text-xs">
+              Total Time stays <span class="text-amber-400 font-semibold">TBD</span> until all 11 supported dungeons have a recorded PB.
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Zero-Install Submission Panel -->
+      <aside class="lg:col-span-5 hthn-card rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#6E8A7D]"></span>
+              Submit Run Times
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">Zero-install browser parser for SavedVariables, chat &amp; export strings</p>
+          </div>
+          <button id="load-sample-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#6E8A7D]/20 hover:bg-[#6E8A7D]/35 text-[#a8c4b7] border hthn-border transition cursor-pointer">
+            Load Sample Run
+          </button>
+        </div>
+
+        <!-- Character Metadata -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+          <div>
+            <label for="char-name-input" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+              Character Name <span class="text-red-400">*</span>
+            </label>
+            <input
+              id="char-name-input"
+              type="text"
+              placeholder="e.g. Honestly"
+              class="w-full rounded-xl bg-[#0b0e0d] border hthn-border px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#6E8A7D] transition"
+            />
+          </div>
+          <div>
+            <label for="char-class-select" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+              Class (Optional)
+            </label>
+            <select
+              id="char-class-select"
+              class="w-full rounded-xl bg-[#0b0e0d] border hthn-border px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#6E8A7D] transition"
+            >
+              <option value="Unknown">Select Class...</option>
+              <option value="Death Knight">Death Knight</option>
+              <option value="Demon Hunter">Demon Hunter</option>
+              <option value="Druid">Druid</option>
+              <option value="Evoker">Evoker</option>
+              <option value="Hunter">Hunter</option>
+              <option value="Mage">Mage</option>
+              <option value="Monk">Monk</option>
+              <option value="Paladin">Paladin</option>
+              <option value="Priest">Priest</option>
+              <option value="Rogue">Rogue</option>
+              <option value="Shaman">Shaman</option>
+              <option value="Warlock">Warlock</option>
+              <option value="Warrior">Warrior</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Option A: Drag-and-Drop SavedVariables File -->
+        <div class="mb-4">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+            Option A: Drop <span class="text-gray-200 font-mono">HTHN_Speedrun.lua</span>
+          </label>
+          <div
+            id="drop-zone"
+            tabindex="0"
+            role="button"
+            aria-label="Upload HTHN_Speedrun.lua file"
+            class="rounded-xl border-2 border-dashed border-[#6E8A7D]/45 hover:border-[#6E8A7D] bg-[#0b0e0d]/80 hover:bg-[#6E8A7D]/10 p-5 text-center cursor-pointer transition group"
+          >
+            <input id="file-input" type="file" accept=".lua,.txt" class="hidden" />
+            <div class="text-2xl mb-1.5 group-hover:scale-110 transition-transform">📜</div>
+            <p class="text-xs sm:text-sm font-medium text-gray-200">
+              Drag &amp; drop <span class="font-mono text-[#8aa89a]">HTHN_Speedrun.lua</span> here
+            </p>
+            <p class="text-[11px] text-gray-400 mt-1">
+              or click to browse your <span class="font-mono">SavedVariables</span> folder
+            </p>
+            <p id="loaded-file-badge" class="hidden mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"></p>
+          </div>
+        </div>
+
+        <!-- Option B: Paste Lua Table, /hthnsr list Chat Output, or HTHN_SR String -->
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="paste-input" class="block text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Option B: Paste Lua, <span class="font-mono text-gray-200">/hthnsr list</span>, or <span class="font-mono text-gray-200">HTHN_SR</span> String
+            </label>
+            <button id="clear-input-btn" class="text-[11px] text-gray-400 hover:text-white transition cursor-pointer">
+              Clear
+            </button>
+          </div>
+          <textarea
+            id="paste-input"
+            rows="6"
+            placeholder="Paste any supported format:&#10;• HTHNSpeedrunDB_Char = { [632] = 134.24, ... }&#10;• The Forge of Souls: 02:14.24&#10;• HTHN_SR:Honestly|632=02:14.24,2285=09:52.42"
+            class="w-full rounded-xl bg-[#0b0e0d] border hthn-border p-3 font-mono text-xs text-gray-200 placeholder-gray-600 focus:outline-none focus:border-[#6E8A7D] transition resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Live Parsed-Times Preview Before Saving -->
+        <div id="parse-preview" class="hidden mb-4 rounded-xl bg-[#0b0e0d] border hthn-border p-3">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-semibold text-[#8aa89a]">Live Parsed Times Preview</span>
+            <span id="parse-preview-count" class="font-mono text-emerald-400 font-semibold">0/11 Dungeons</span>
+          </div>
+          <div id="parse-preview-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono"></div>
+        </div>
+
+        <!-- Submit & Build Export String -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button
+            id="submit-run-btn"
+            class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold bg-[#6E8A7D] hover:bg-[#5d776b] text-white shadow-lg shadow-[#6E8A7D]/15 transition cursor-pointer"
+          >
+            Save to Leaderboard
+          </button>
+          <button
+            id="gen-export-btn"
+            class="py-2.5 px-3.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer"
+            title="Generate an HTHN_SR export string from parsed times"
+          >
+            Build Export String
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Column: Interactive Guild Leaderboard -->
+      <main class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- Summary Stats Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="hthn-card rounded-xl p-3.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Runners</div>
+            <div id="stat-runners" class="text-xl font-extrabold text-white mt-0.5 font-mono">0</div>
+          </div>
+          <div class="hthn-card rounded-xl p-3.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">11/11 Full Clears</div>
+            <div id="stat-full-clears" class="text-xl font-extrabold text-emerald-400 mt-0.5 font-mono">0</div>
+          </div>
+          <div class="hthn-card rounded-xl p-3.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Fastest Overall</div>
+            <div id="stat-fastest-total" class="text-lg sm:text-xl font-extrabold text-amber-400 mt-0.5 font-mono">TBD</div>
+          </div>
+          <div class="hthn-card rounded-xl p-3.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Active View</div>
+            <div id="stat-active-view" class="text-xs sm:text-sm font-bold text-[#8aa89a] mt-1 truncate">Overall (11/11)</div>
+          </div>
+        </div>
+
+        <!-- Dungeon Filter Pills -->
+        <div class="hthn-card rounded-2xl p-4 shadow-xl">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Dungeon Filter</span>
+            <button id="clear-demo-btn" class="text-[11px] text-gray-400 hover:text-red-400 transition cursor-pointer">
+              Clear All Standings
+            </button>
+          </div>
+          <div id="dungeon-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Standings Table Card -->
+        <div class="hthn-card rounded-2xl overflow-hidden shadow-xl">
+          <div class="px-5 py-4 border-b border-[#6E8A7D]/25 flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h2 id="board-heading" class="text-base sm:text-lg font-bold text-white">Overall Full-Clear Standings</h2>
+              <p id="board-subheading" class="text-xs text-gray-400">Click any runner row to expand their 11-dungeon PB breakdown</p>
+            </div>
+            <span class="text-[11px] font-mono text-gray-400 bg-black/40 px-2.5 py-1 rounded-lg border border-white/5">
+              Normal • Solo
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[#6E8A7D]/20 text-[11px] font-semibold uppercase tracking-wider text-gray-400 bg-black/25">
+                  <th class="py-3 pl-5 pr-2 w-14">Rank</th>
+                  <th class="py-3 px-3">Runner</th>
+                  <th id="col-progress-header" class="py-3 px-3">Progress</th>
+                  <th id="col-time-header" class="py-3 pl-3 pr-5 text-right">Total Time</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-body" class="divide-y divide-[#6E8A7D]/15 text-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="hidden py-12 px-6 text-center">
+            <div class="text-3xl mb-2">💀</div>
+            <h3 class="text-base font-bold text-white">No Runners on the Board</h3>
+            <p class="text-xs sm:text-sm text-gray-400 max-w-md mx-auto mt-1 mb-4">
+              Drop <span class="font-mono text-[#8aa89a]">HTHN_Speedrun.lua</span> on the left, paste an <span class="font-mono text-[#8aa89a]">HTHN_SR</span> string, or load sample runners.
+            </p>
+            <button id="empty-load-sample" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#6E8A7D] hover:bg-[#5d776b] text-white transition cursor-pointer">
+              Load Sample Runners
+            </button>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. SUPPORTED 11 DUNGEONS & CONSTANTS
+    // ==========================================
+    const DUNGEONS = [
+      { id: 34,   name: "The Stockade",              expansion: "Classic",        bosses: 3 },
+      { id: 543,  name: "Hellfire Ramparts",         expansion: "TBC",            bosses: 3 },
+      { id: 632,  name: "The Forge of Souls",        expansion: "WotLK",          bosses: 2 },
+      { id: 657,  name: "The Vortex Pinnacle",       expansion: "Cataclysm",      bosses: 3 },
+      { id: 994,  name: "Mogu'shan Palace",          expansion: "MoP",            bosses: 3 },
+      { id: 1176, name: "Shadowmoon Burial Grounds", expansion: "WoD",            bosses: 4 },
+      { id: 1492, name: "Maw of Souls",              expansion: "Legion",         bosses: 3 },
+      { id: 1841, name: "The Underrot",              expansion: "BfA",            bosses: 4 },
+      { id: 2285, name: "Spires of Ascension",       expansion: "Shadowlands",    bosses: 4 },
+      { id: 2521, name: "Ruby Life Pools",           expansion: "Dragonflight",   bosses: 3 },
+      { id: 2648, name: "The Rookery",               expansion: "The War Within", bosses: 3 },
+    ];
+
+    const CLASS_COLORS = {
+      "Death Knight": "#C41E3A",
+      "Demon Hunter": "#A330C9",
+      "Druid":        "#FF7C0A",
+      "Evoker":       "#33937F",
+      "Hunter":       "#AAD372",
+      "Mage":         "#3FC7EB",
+      "Monk":         "#00FF98",
+      "Paladin":      "#F48CBA",
+      "Priest":       "#FFFFFF",
+      "Rogue":        "#FFF468",
+      "Shaman":       "#0070DD",
+      "Warlock":      "#8788EE",
+      "Warrior":      "#C69B6D",
+      "Unknown":      "#8aa89a"
+    };
+
+    const STORAGE_KEY = "hthn_speedrun_leaderboard_v1";
+
+    const DEFAULT_RUNNERS = [
+      {
+        id: "runner-honestly",
+        name: "Honestly",
+        wowClass: "Paladin",
+        updatedAt: "2026-12-07T11:19:00Z",
+        times: {
+          632:  134.24,
+          657:  247.11,
+          994:  271.90,
+          1176: 195.37,
+          1492: 169.09,
+          1841: 161.83,
+          2285: 592.42,
+          2521: 199.69,
+          2648: 193.33
+        }
+      },
+      {
+        id: "runner-kunik",
+        name: "Kunik",
+        wowClass: "Demon Hunter",
+        updatedAt: "2026-12-06T20:45:00Z",
+        times: {
+          34:   94.18,
+          543:  142.55,
+          632:  129.80,
+          657:  238.44,
+          994:  264.12,
+          1176: 188.90,
+          1492: 162.35,
+          1841: 158.70,
+          2285: 561.05,
+          2521: 191.22,
+          2648: 186.64
+        }
+      }
+    ];
+
+    // ==========================================
+    // 2. STATE & FORMATTING HELPERS
+    // ==========================================
+    let runners = [];
+    let activeFilter = "ALL"; // "ALL" or numeric dungeon ID
+    let expandedRunnerId = null;
+
+    function formatTime(seconds) {
+      if (seconds === null || seconds === undefined || isNaN(seconds) || seconds <= 0) {
+        return "TBD";
+      }
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      const ms = Math.floor(Math.round((seconds - Math.floor(seconds)) * 100));
+      if (ms === 100) {
+        return formatTime(Math.floor(seconds) + 1);
+      }
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
+    }
+
+    function parseFormattedTimeToSeconds(timeStr) {
+      const match = String(timeStr).trim().match(/^(\d{1,3}):(\d{2})(?:\.(\d{1,2}))?$/);
+      if (!match) return null;
+      const mins = parseInt(match[1], 10);
+      const secs = parseInt(match[2], 10);
+      const centis = match[3] ? parseInt(match[3].padEnd(2, "0"), 10) : 0;
+      return mins * 60 + secs + centis / 100;
+    }
+
+    function parseTimeToken(token) {
+      const clean = String(token || "").trim();
+      if (!clean || clean.toUpperCase() === "TBD" || clean.toUpperCase() === "NONE") return null;
+      if (clean.includes(":")) {
+        return parseFormattedTimeToSeconds(clean);
+      }
+      const num = parseFloat(clean);
+      return (!isNaN(num) && num > 0) ? Number(num.toFixed(2)) : null;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ==========================================
+    // 3. MULTI-FORMAT PARSER (Lua, Chat, HTHN_SR)
+    // ==========================================
+    function parseSpeedrunInput(rawText) {
+      const result = {
+        characterName: null,
+        times: {}
+      };
+      if (!rawText || !rawText.trim()) return result;
+
+      const text = rawText.trim();
+      const validIds = new Set(DUNGEONS.map(d => d.id));
+
+      // 1) Compact export string: `HTHN_SR:Character|id=time,...` (also supports `;` separator)
+      const compactMatch = text.match(/HTHN_SR:([^|\r\n]+)\|([^\r\n]+)/i);
+      if (compactMatch) {
+        result.characterName = compactMatch[1].trim();
+        const items = compactMatch[2].split(/[,;]/);
+        for (const item of items) {
+          const [idPart, valPart] = item.split("=");
+          const id = parseInt(idPart, 10);
+          const sec = parseTimeToken(valPart);
+          if (validIds.has(id) && sec !== null && sec > 0) {
+            result.times[id] = Number(sec.toFixed(2));
+          }
+        }
+        if (Object.keys(result.times).length > 0) return result;
+      }
+
+      // 2) Raw SavedVariables Lua table: `[632] = 134.24`
+      const luaEntryRegex = /\[\s*(\d+)\s*\]\s*=\s*([0-9]+(?:\.[0-9]+)?)/g;
+      let luaMatch;
+      while ((luaMatch = luaEntryRegex.exec(text)) !== null) {
+        const id = parseInt(luaMatch[1], 10);
+        const sec = parseFloat(luaMatch[2]);
+        if (validIds.has(id) && !isNaN(sec) && sec > 0) {
+          result.times[id] = Number(sec.toFixed(2));
+        }
+      }
+
+      // 3) `/hthnsr list` chat lines: `The Forge of Souls: 02:14.24`
+      for (const dungeon of DUNGEONS) {
+        const escapedName = dungeon.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const chatRegex = new RegExp(escapedName + "\\s*:\\s*(\\d{1,3}:\\d{2}(?:\\.\\d{1,2})?)", "i");
+        const chatMatch = text.match(chatRegex);
+        if (chatMatch) {
+          const sec = parseFormattedTimeToSeconds(chatMatch[1]);
+          if (sec !== null && sec > 0) {
+            result.times[dungeon.id] = Number(sec.toFixed(2));
+          }
+        }
+      }
+
+      return result;
+    }
+
+    function buildExportString(name, timesObj) {
+      const cleanName = (name || "Runner").replace(/[|;,]/g, "").trim() || "Runner";
+      const entries = [];
+      for (const d of DUNGEONS) {
+        const t = timesObj[d.id];
+        if (typeof t === "number" && t > 0) {
+          entries.push(`${d.id}=${formatTime(t)}`);
+        }
+      }
+      return `HTHN_SR:${cleanName}|${entries.join(",")}`;
+    }
+
+    function computeRunnerStats(runner) {
+      let completedCount = 0;
+      let totalSeconds = 0;
+      for (const d of DUNGEONS) {
+        const t = runner.times ? runner.times[d.id] : null;
+        if (typeof t === "number" && t > 0) {
+          completedCount++;
+          totalSeconds += t;
+        }
+      }
+      const isFullClear = completedCount === DUNGEONS.length;
+      return {
+        completedCount,
+        totalDungeons: DUNGEONS.length,
+        isFullClear,
+        totalSeconds: isFullClear ? Number(totalSeconds.toFixed(2)) : null
+      };
+    }
+
+    // ==========================================
+    // 4. STORAGE & UI FEEDBACK
+    // ==========================================
+    function loadRunners() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            runners = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load leaderboard storage:", err);
+      }
+      runners = JSON.parse(JSON.stringify(DEFAULT_RUNNERS));
+      saveRunners();
+    }
+
+    function saveRunners() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(runners));
+      } catch (err) {
+        console.error("Failed to save leaderboard storage:", err);
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const borderClass =
+        type === "success" ? "border-emerald-500/50 text-emerald-200" :
+        type === "warn"    ? "border-amber-500/50 text-amber-200" :
+        type === "error"   ? "border-red-500/50 text-red-200" :
+                             "border-[#6E8A7D]/50 text-gray-100";
+
+      toast.className = `pointer-events-auto rounded-xl bg-[#121715]/95 backdrop-blur-md border ${borderClass} px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl transition-all duration-200`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(6px)";
+        setTimeout(() => toast.remove(), 220);
+      }, 3200);
+    }
+
+    function copyTextToClipboard(text, successMsg = "Copied to clipboard!") {
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg, "success");
+      } catch (err) {
+        showToast("Unable to copy automatically. Copy manually from the box.", "warn");
+      }
+      document.body.removeChild(helper);
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById("confirm-modal");
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      const close = () => {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      };
+
+      document.getElementById("confirm-cancel").onclick = close;
+      document.getElementById("confirm-ok").onclick = () => {
+        close();
+        onConfirm();
+      };
+    }
+
+    function openIOModal({ title, desc, value = "", readOnly = false, showImport = false }) {
+      const modal = document.getElementById("io-modal");
+      const textarea = document.getElementById("io-modal-textarea");
+      const applyBtn = document.getElementById("io-modal-apply");
+
+      document.getElementById("io-modal-title").textContent = title;
+      document.getElementById("io-modal-desc").textContent = desc;
+      textarea.value = value;
+      textarea.readOnly = readOnly;
+
+      if (showImport) {
+        applyBtn.classList.remove("hidden");
+      } else {
+        applyBtn.classList.add("hidden");
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      textarea.focus();
+      if (readOnly) textarea.select();
+    }
+
+    // ==========================================
+    // 5. RENDERING LEADERBOARD & FILTERS
+    // ==========================================
+    function renderDungeonFilters() {
+      const container = document.getElementById("dungeon-filters");
+      container.innerHTML = "";
+
+      const allBtn = document.createElement("button");
+      const isAll = activeFilter === "ALL";
+      allBtn.className = `shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+        isAll
+          ? "bg-[#6E8A7D] text-white border-[#8aa89a] shadow-md"
+          : "bg-[#0b0e0d] text-gray-300 hover:text-white border-[#6E8A7D]/30 hover:border-[#6E8A7D]/70"
+      }`;
+      allBtn.textContent = "All 11 Dungeons (Overall)";
+      allBtn.onclick = () => {
+        activeFilter = "ALL";
+        renderAll();
+      };
+      container.appendChild(allBtn);
+
+      for (const dungeon of DUNGEONS) {
+        const isSelected = activeFilter === dungeon.id;
+        const btn = document.createElement("button");
+        btn.className = `shrink-0 px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+          isSelected
+            ? "bg-[#6E8A7D] text-white border-[#8aa89a] font-semibold shadow-md"
+            : "bg-[#0b0e0d] text-gray-300 hover:text-white border-[#6E8A7D]/30 hover:border-[#6E8A7D]/70"
+        }`;
+        btn.textContent = `${dungeon.name} [${dungeon.id}]`;
+        btn.title = `${dungeon.name} (${dungeon.expansion} • ID ${dungeon.id})`;
+        btn.onclick = () => {
+          activeFilter = dungeon.id;
+          renderAll();
+        };
+        container.appendChild(btn);
+      }
+    }
+
+    function renderStatsStrip() {
+      const totalRunners = runners.length;
+      let fullClears = 0;
+      let fastestTotal = null;
+
+      for (const r of runners) {
+        const st = computeRunnerStats(r);
+        if (st.isFullClear) {
+          fullClears++;
+          if (fastestTotal === null || st.totalSeconds < fastestTotal) {
+            fastestTotal = st.totalSeconds;
+          }
+        }
+      }
+
+      document.getElementById("stat-runners").textContent = totalRunners;
+      document.getElementById("stat-full-clears").textContent = fullClears;
+      document.getElementById("stat-fastest-total").textContent = fastestTotal !== null ? formatTime(fastestTotal) : "TBD";
+
+      if (activeFilter === "ALL") {
+        document.getElementById("stat-active-view").textContent = "Overall (11/11)";
+      } else {
+        const d = DUNGEONS.find(x => x.id === activeFilter);
+        document.getElementById("stat-active-view").textContent = d ? d.name : "Dungeon";
+      }
+    }
+
+    function getRankBadge(index, isValidTime) {
+      if (!isValidTime) {
+        return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white/5 text-gray-500 font-mono text-xs">—</span>`;
+      }
+      if (index === 0) {
+        return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 font-mono text-xs font-bold gold-glow">1</span>`;
+      }
+      if (index === 1) {
+        return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-300/15 border border-slate-300/40 text-slate-200 font-mono text-xs font-bold">2</span>`;
+      }
+      if (index === 2) {
+        return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-700/25 border border-amber-600/40 text-amber-500 font-mono text-xs font-bold">3</span>`;
+      }
+      return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white/5 text-gray-400 font-mono text-xs">${index + 1}</span>`;
+    }
+
+    function renderLeaderboard() {
+      const tbody = document.getElementById("leaderboard-body");
+      const emptyState = document.getElementById("empty-state");
+      const heading = document.getElementById("board-heading");
+      const subheading = document.getElementById("board-subheading");
+      const progressHeader = document.getElementById("col-progress-header");
+      const timeHeader = document.getElementById("col-time-header");
+
+      tbody.innerHTML = "";
+
+      if (runners.length === 0) {
+        emptyState.classList.remove("hidden");
+        return;
+      }
+      emptyState.classList.add("hidden");
+
+      const dungeonRecords = {};
+      for (const d of DUNGEONS) {
+        let best = null;
+        for (const r of runners) {
+          const t = r.times?.[d.id];
+          if (typeof t === "number" && t > 0 && (best === null || t < best)) {
+            best = t;
+          }
+        }
+        dungeonRecords[d.id] = best;
+      }
+
+      let sorted = [];
+
+      if (activeFilter === "ALL") {
+        heading.textContent = "Overall Full-Clear Standings";
+        subheading.textContent = "11/11 completions ranked by lowest Total Time • Incomplete runs list X/11 and TBD";
+        progressHeader.textContent = "Progress";
+        timeHeader.textContent = "Total Time";
+
+        sorted = [...runners].sort((a, b) => {
+          const sa = computeRunnerStats(a);
+          const sb = computeRunnerStats(b);
+          if (sa.isFullClear && sb.isFullClear) {
+            return sa.totalSeconds - sb.totalSeconds;
+          }
+          if (sa.isFullClear !== sb.isFullClear) {
+            return sa.isFullClear ? -1 : 1;
+          }
+          if (sa.completedCount !== sb.completedCount) {
+            return sb.completedCount - sa.completedCount;
+          }
+          return a.name.localeCompare(b.name);
+        });
+      } else {
+        const dungeon = DUNGEONS.find(d => d.id === activeFilter);
+        heading.textContent = `${dungeon.name} [${dungeon.id}] — Fastest Runs`;
+        subheading.textContent = `${dungeon.expansion} • Normal Difficulty (${dungeon.bosses} Bosses)`;
+        progressHeader.textContent = "Full Run";
+        timeHeader.textContent = "Best Time";
+
+        sorted = [...runners].sort((a, b) => {
+          const ta = a.times?.[activeFilter] || null;
+          const tb = b.times?.[activeFilter] || null;
+          if (ta && tb) return ta - tb;
+          if (ta && !tb) return -1;
+          if (!ta && tb) return 1;
+          return a.name.localeCompare(b.name);
+        });
+      }
+
+      sorted.forEach((runner, idx) => {
+        const stats = computeRunnerStats(runner);
+        const classColor = CLASS_COLORS[runner.wowClass] || CLASS_COLORS.Unknown;
+        const isExpanded = expandedRunnerId === runner.id;
+
+        const rowTime = activeFilter === "ALL"
+          ? stats.totalSeconds
+          : (runner.times?.[activeFilter] || null);
+        const hasValidTime = typeof rowTime === "number" && rowTime > 0;
+
+        const tr = document.createElement("tr");
+        tr.className = `cursor-pointer transition ${
+          isExpanded ? "bg-[#6E8A7D]/15" : "hover:bg-white/[0.03]"
+        }`;
+
+        const timeDisplay = hasValidTime
+          ? `<span class="font-mono font-bold text-sm sm:text-base ${idx === 0 ? "text-amber-300 gold-glow" : "text-emerald-400 pb-glow"}">${formatTime(rowTime)}</span>`
+          : `<span class="font-mono font-semibold text-xs sm:text-sm text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded">TBD</span>`;
+
+        const progressBadge = stats.isFullClear
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">11/11</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-amber-500/10 text-amber-300 border border-amber-500/25">${stats.completedCount}/11</span>`;
+
+        tr.innerHTML = `
+          <td class="py-3.5 pl-5 pr-2">${getRankBadge(idx, hasValidTime)}</td>
+          <td class="py-3.5 px-3">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm sm:text-base" style="color: ${classColor}">${escapeHtml(runner.name)}</span>
+              ${runner.wowClass && runner.wowClass !== "Unknown"
+                ? `<span class="hidden sm:inline text-[11px] text-gray-400">${escapeHtml(runner.wowClass)}</span>`
+                : ""}
+            </div>
+          </td>
+          <td class="py-3.5 px-3">${progressBadge}</td>
+          <td class="py-3.5 pl-3 pr-5 text-right">
+            <div class="inline-flex items-center gap-2.5">
+              ${timeDisplay}
+              <span class="text-gray-500 text-xs transition-transform ${isExpanded ? "rotate-180 text-[#8aa89a]" : ""}">▼</span>
+            </div>
+          </td>
+        `;
+
+        tr.onclick = () => {
+          expandedRunnerId = isExpanded ? null : runner.id;
+          renderLeaderboard();
+        };
+
+        tbody.appendChild(tr);
+
+        if (isExpanded) {
+          const detailTr = document.createElement("tr");
+          detailTr.className = "bg-[#0b0e0d]/95";
+
+          const dungeonCardsHtml = DUNGEONS.map(d => {
+            const t = runner.times?.[d.id];
+            const hasTime = typeof t === "number" && t > 0;
+            const isGuildBest = hasTime && dungeonRecords[d.id] === t;
+
+            return `
+              <div class="rounded-lg bg-[#121715] border ${isGuildBest ? "border-amber-400/45" : "border-[#6E8A7D]/25"} px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-gray-200 truncate flex items-center gap-1.5">
+                    <span>${escapeHtml(d.name)}</span>
+                    ${isGuildBest ? `<span title="Fastest Guild Time" class="text-[11px]">👑</span>` : ""}
+                  </div>
+                  <div class="text-[10px] text-gray-500">${escapeHtml(d.expansion)} • ID ${d.id}</div>
+                </div>
+                <div class="shrink-0 font-mono text-xs font-bold ${hasTime ? "text-emerald-400 pb-glow" : "text-amber-400"}">
+                  ${hasTime ? formatTime(t) : "TBD"}
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          detailTr.innerHTML = `
+            <td colspan="4" class="p-4 sm:p-5 border-t border-[#6E8A7D]/20">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="text-xs font-semibold uppercase tracking-wider text-[#8aa89a]">
+                  ${escapeHtml(runner.name)}'s 11-Dungeon Breakdown (${stats.completedCount}/11 • Total: ${stats.isFullClear ? formatTime(stats.totalSeconds) : "TBD"})
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button data-action="copy-summary" data-id="${runner.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#6E8A7D]/25 hover:bg-[#6E8A7D]/40 text-white border hthn-border transition cursor-pointer">
+                    Copy Discord / Guild Summary
+                  </button>
+                  <button data-action="copy-export" data-id="${runner.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer">
+                    Copy HTHN_SR String
+                  </button>
+                  <button data-action="delete-runner" data-id="${runner.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 hover:bg-red-500/25 text-red-300 border border-red-500/30 transition cursor-pointer">
+                    Remove
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                ${dungeonCardsHtml}
+              </div>
+            </td>
+          `;
+
+          detailTr.querySelector('[data-action="copy-summary"]').onclick = (e) => {
+            e.stopPropagation();
+            const lines = [`[HTHN Speedrun] ${runner.name} (${stats.completedCount}/11):`];
+            for (const d of DUNGEONS) {
+              const t = runner.times?.[d.id];
+              lines.push(`• ${d.name}: ${t ? formatTime(t) : "TBD"}`);
+            }
+            lines.push(`Total Time: ${stats.isFullClear ? formatTime(stats.totalSeconds) : "TBD"}`);
+            copyTextToClipboard(lines.join("\n"), `Copied ${runner.name}'s Discord/Guild summary!`);
+          };
+
+          detailTr.querySelector('[data-action="copy-export"]').onclick = (e) => {
+            e.stopPropagation();
+            const str = buildExportString(runner.name, runner.times || {});
+            copyTextToClipboard(str, `Copied ${runner.name}'s HTHN_SR export string!`);
+          };
+
+          detailTr.querySelector('[data-action="delete-runner"]').onclick = (e) => {
+            e.stopPropagation();
+            showConfirmModal(
+              "Remove Runner",
+              `Remove ${runner.name} and their recorded times from this leaderboard?`,
+              () => {
+                runners = runners.filter(r => r.id !== runner.id);
+                if (expandedRunnerId === runner.id) expandedRunnerId = null;
+                saveRunners();
+                renderAll();
+                showToast(`Removed ${runner.name}.`, "info");
+              }
+            );
+          };
+
+          tbody.appendChild(detailTr);
+        }
+      });
+    }
+
+    function renderAll() {
+      renderDungeonFilters();
+      renderStatsStrip();
+      renderLeaderboard();
+    }
+
+    // ==========================================
+    // 6. LIVE PREVIEW, FILE UPLOAD & EVENTS
+    // ==========================================
+    function updateLivePreview() {
+      const raw = document.getElementById("paste-input").value;
+      const previewBox = document.getElementById("parse-preview");
+      const previewCount = document.getElementById("parse-preview-count");
+      const previewList = document.getElementById("parse-preview-list");
+
+      const parsed = parseSpeedrunInput(raw);
+      if (parsed.characterName && !document.getElementById("char-name-input").value.trim()) {
+        document.getElementById("char-name-input").value = parsed.characterName;
+      }
+
+      const foundIds = Object.keys(parsed.times).map(Number);
+      if (foundIds.length === 0) {
+        previewBox.classList.add("hidden");
+        return;
+      }
+
+      previewBox.classList.remove("hidden");
+      previewCount.textContent = `${foundIds.length}/11 Dungeons Found`;
+      previewList.innerHTML = DUNGEONS.filter(d => parsed.times[d.id]).map(d => `
+        <div class="flex items-center justify-between bg-black/50 px-2.5 py-1 rounded border border-white/5">
+          <span class="text-gray-300 truncate pr-2">${escapeHtml(d.name)}</span>
+          <span class="text-emerald-400 font-semibold shrink-0">${formatTime(parsed.times[d.id])}</span>
+        </div>
+      `).join("");
+    }
+
+    function handleLuaFileUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target.result || "";
+        document.getElementById("paste-input").value = content;
+        const badge = document.getElementById("loaded-file-badge");
+        badge.textContent = `Loaded: ${file.name}`;
+        badge.classList.remove("hidden");
+        updateLivePreview();
+
+        const parsed = parseSpeedrunInput(content);
+        const count = Object.keys(parsed.times).length;
+        if (count > 0) {
+          showToast(`Parsed ${count} dungeon PB${count === 1 ? "" : "s"} from ${file.name}!`, "success");
+        } else {
+          showToast("File loaded, but no valid dungeon times were detected.", "warn");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadRunners();
+      renderAll();
+
+      // Help Drawer Toggle
+      document.getElementById("toggle-help-btn").onclick = () => {
+        document.getElementById("help-drawer").classList.toggle("hidden");
+      };
+
+      // Copy SavedVariables Path
+      document.getElementById("copy-path-btn").onclick = () => {
+        const pathText = document.getElementById("sv-path-text").textContent;
+        copyTextToClipboard(pathText, "SavedVariables path copied!");
+      };
+
+      // Drag-and-Drop File Zone
+      const dropZone = document.getElementById("drop-zone");
+      const fileInput = document.getElementById("file-input");
+
+      dropZone.onclick = () => fileInput.click();
+      dropZone.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      };
+
+      fileInput.onchange = (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleLuaFileUpload(e.target.files[0]);
+        }
+      };
+
+      dropZone.ondragover = (e) => {
+        e.preventDefault();
+        dropZone.classList.add("border-[#6E8A7D]", "bg-[#6E8A7D]/15");
+      };
+      dropZone.ondragleave = () => {
+        dropZone.classList.remove("border-[#6E8A7D]", "bg-[#6E8A7D]/15");
+      };
+      dropZone.ondrop = (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-[#6E8A7D]", "bg-[#6E8A7D]/15");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleLuaFileUpload(e.dataTransfer.files[0]);
+        }
+      };
+
+      // Paste input live preview
+      document.getElementById("paste-input").addEventListener("input", updateLivePreview);
+
+      // Clear input button
+      document.getElementById("clear-input-btn").onclick = () => {
+        document.getElementById("paste-input").value = "";
+        document.getElementById("loaded-file-badge").classList.add("hidden");
+        fileInput.value = "";
+        updateLivePreview();
+      };
+
+      // Load Sample Run
+      document.getElementById("load-sample-btn").onclick = () => {
+        document.getElementById("char-name-input").value = "Moreanna";
+        document.getElementById("char-class-select").value = "Druid";
+        document.getElementById("paste-input").value = [
+          "HTHNSpeedrunDB_Char = {",
+          "  [34] = 98.45,",
+          "  [543] = 149.12,",
+          "  [632] = 131.88,",
+          "  [657] = 241.05,",
+          "  [994] = 268.30,",
+          "  [1176] = 190.14,",
+          "  [1492] = 165.72,",
+          "  [1841] = 160.09,",
+          "  [2285] = 574.50,",
+          "  [2521] = 194.80,",
+          "  [2648] = 189.25,",
+          "}"
+        ].join("\n");
+        updateLivePreview();
+        showToast("Loaded sample 11/11 Lua table—click Save to Leaderboard!", "info");
+      };
+
+      document.getElementById("empty-load-sample").onclick = () => {
+        runners = JSON.parse(JSON.stringify(DEFAULT_RUNNERS));
+        saveRunners();
+        renderAll();
+        showToast("Restored sample runners.", "success");
+      };
+
+      // Save to Leaderboard (Merges faster PBs if character already exists)
+      document.getElementById("submit-run-btn").onclick = () => {
+        const nameInput = document.getElementById("char-name-input").value.trim();
+        const classInput = document.getElementById("char-class-select").value;
+        const rawText = document.getElementById("paste-input").value;
+
+        const parsed = parseSpeedrunInput(rawText);
+        const charName = nameInput || parsed.characterName;
+
+        if (!charName) {
+          showToast("Please enter a Character Name before saving.", "error");
+          document.getElementById("char-name-input").focus();
+          return;
+        }
+
+        const newTimes = parsed.times;
+        if (Object.keys(newTimes).length === 0) {
+          showToast("No valid dungeon times found. Drop a .lua file or paste times first.", "error");
+          return;
+        }
+
+        const existingIndex = runners.findIndex(
+          r => r.name.toLowerCase() === charName.toLowerCase()
+        );
+
+        if (existingIndex !== -1) {
+          const existing = runners[existingIndex];
+          const mergedTimes = { ...(existing.times || {}) };
+          let improvedCount = 0;
+
+          for (const [idStr, sec] of Object.entries(newTimes)) {
+            const id = Number(idStr);
+            if (!mergedTimes[id] || sec < mergedTimes[id]) {
+              mergedTimes[id] = sec;
+              improvedCount++;
+            }
+          }
+
+          runners[existingIndex] = {
+            ...existing,
+            name: charName,
+            wowClass: classInput !== "Unknown" ? classInput : existing.wowClass,
+            times: mergedTimes,
+            updatedAt: new Date().toISOString()
+          };
+          expandedRunnerId = runners[existingIndex].id;
+          showToast(`Updated ${charName} (${improvedCount} new or faster PB${improvedCount === 1 ? "" : "s"})!`, "success");
+        } else {
+          const newEntry = {
+            id: "runner-" + Date.now(),
+            name: charName,
+            wowClass: classInput,
+            times: newTimes,
+            updatedAt: new Date().toISOString()
+          };
+          runners.push(newEntry);
+          expandedRunnerId = newEntry.id;
+          showToast(`Added ${charName} to the HTHN leaderboard!`, "success");
+        }
+
+        saveRunners();
+        renderAll();
+      };
+
+      // Build Compact HTHN_SR Export String from Form Input
+      document.getElementById("gen-export-btn").onclick = () => {
+        const nameInput = document.getElementById("char-name-input").value.trim();
+        const rawText = document.getElementById("paste-input").value;
+        const parsed = parseSpeedrunInput(rawText);
+        const charName = nameInput || parsed.characterName || "Runner";
+
+        if (Object.keys(parsed.times).length === 0) {
+          showToast("Enter or paste dungeon times first to build an HTHN_SR string.", "warn");
+          return;
+        }
+
+        const exportStr = buildExportString(charName, parsed.times);
+        openIOModal({
+          title: "HTHN_SR Export String",
+          desc: "Copy this compact string to share or paste into any HTHN Speedrun Tracker Leaderboard page.",
+          value: exportStr,
+          readOnly: true,
+          showImport: false
+        });
+      };
+
+      // Clear All Standings
+      document.getElementById("clear-demo-btn").onclick = () => {
+        showConfirmModal(
+          "Clear All Standings",
+          "Remove all runners and saved times from local browser storage?",
+          () => {
+            runners = [];
+            expandedRunnerId = null;
+            saveRunners();
+            renderAll();
+            showToast("Leaderboard cleared.", "info");
+          }
+        );
+      };
+
+      // Export & Import JSON Modals
+      document.getElementById("export-json-btn").onclick = () => {
+        openIOModal({
+          title: "Export Leaderboard JSON",
+          desc: "Copy this JSON backup to share or archive leaderboard standings.",
+          value: JSON.stringify(runners, null, 2),
+          readOnly: true,
+          showImport: false
+        });
+      };
+
+      document.getElementById("import-json-btn").onclick = () => {
+        openIOModal({
+          title: "Import Leaderboard JSON",
+          desc: "Paste an exported HTHN leaderboard JSON array below to import and merge PBs.",
+          value: "",
+          readOnly: false,
+          showImport: true
+        });
+      };
+
+      document.getElementById("io-modal-close").onclick = () => {
+        const modal = document.getElementById("io-modal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      };
+
+      document.getElementById("io-modal-copy").onclick = () => {
+        const val = document.getElementById("io-modal-textarea").value;
+        copyTextToClipboard(val, "Copied to clipboard!");
+      };
+
+      document.getElementById("io-modal-apply").onclick = () => {
+        const rawJson = document.getElementById("io-modal-textarea").value.trim();
+        try {
+          const imported = JSON.parse(rawJson);
+          if (!Array.isArray(imported)) {
+            throw new Error("Expected a JSON array of runner objects.");
+          }
+          let mergedCount = 0;
+          for (const item of imported) {
+            if (!item || typeof item.name !== "string" || typeof item.times !== "object") continue;
+            const idx = runners.findIndex(r => r.name.toLowerCase() === item.name.toLowerCase());
+            if (idx !== -1) {
+              const mergedTimes = { ...(runners[idx].times || {}) };
+              for (const [k, v] of Object.entries(item.times)) {
+                const id = Number(k);
+                const sec = Number(v);
+                if (!isNaN(id) && sec > 0 && (!mergedTimes[id] || sec < mergedTimes[id])) {
+                  mergedTimes[id] = sec;
+                }
+              }
+              runners[idx].times = mergedTimes;
+              if (item.wowClass && item.wowClass !== "Unknown") runners[idx].wowClass = item.wowClass;
+            } else {
+              runners.push({
+                id: item.id || ("runner-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6)),
+                name: item.name.trim(),
+                wowClass: item.wowClass || "Unknown",
+                times: item.times,
+                updatedAt: item.updatedAt || new Date().toISOString()
+              });
+            }
+            mergedCount++;
+          }
+          saveRunners();
+          renderAll();
+          const modal = document.getElementById("io-modal");
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+          showToast(`Imported ${mergedCount} runner profile${mergedCount === 1 ? "" : "s"}!`, "success");
+        } catch (err) {
+          showToast("Invalid JSON format. Please check your input.", "error");
+        }
+      };
+    });
+  </script>
+</body>
+</html>
