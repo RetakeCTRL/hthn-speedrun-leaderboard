@@ -61,15 +61,6 @@
       text-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
     }
 
-    /* Full-bleed top site banner vignette blend into #0b0e0d */
-    .hthn-banner-vignette::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(180deg, rgba(11, 14, 13, 0) 65%, rgba(11, 14, 13, 0.92) 100%);
-    }
-
     /* Clean horizontal scrollbar for dungeon filter pills */
     .no-scrollbar::-webkit-scrollbar {
       height: 6px;
@@ -137,15 +128,6 @@
         </button>
       </div>
     </div>
-  </div>
-
-  <!-- Full-Bleed Responsive Top Site Banner -->
-  <div class="relative w-full overflow-hidden bg-[#08131E] hthn-banner-vignette">
-    <img
-      src="sitebanner.png"
-      alt="Honour The Hallowed Night site banner"
-      class="w-full h-auto block"
-    />
   </div>
 
   <!-- Main Page Container -->
@@ -420,17 +402,17 @@
     // 1. SUPPORTED 11 DUNGEONS & CONSTANTS
     // ==========================================
     const DUNGEONS = [
-      { id: 34,   name: "The Stockade",              expansion: "Classic",        bosses: 3 },
-      { id: 543,  name: "Hellfire Ramparts",         expansion: "TBC",            bosses: 3 },
-      { id: 632,  name: "The Forge of Souls",        expansion: "WotLK",          bosses: 2 },
-      { id: 657,  name: "The Vortex Pinnacle",       expansion: "Cataclysm",      bosses: 3 },
-      { id: 994,  name: "Mogu'shan Palace",          expansion: "MoP",            bosses: 3 },
-      { id: 1176, name: "Shadowmoon Burial Grounds", expansion: "WoD",            bosses: 4 },
-      { id: 1492, name: "Maw of Souls",              expansion: "Legion",         bosses: 3 },
-      { id: 1841, name: "The Underrot",              expansion: "BfA",            bosses: 4 },
-      { id: 2285, name: "Spires of Ascension",       expansion: "Shadowlands",    bosses: 4 },
-      { id: 2521, name: "Ruby Life Pools",           expansion: "Dragonflight",   bosses: 3 },
-      { id: 2648, name: "The Rookery",               expansion: "The War Within", bosses: 3 },
+      { id: 34,   emoji: "⛓️", name: "The Stockade",              expansion: "Classic",        bosses: 3 },
+      { id: 543,  emoji: "🏰", name: "Hellfire Ramparts",         expansion: "TBC",            bosses: 3 },
+      { id: 632,  emoji: "👻", name: "The Forge of Souls",        expansion: "WotLK",          bosses: 2 },
+      { id: 657,  emoji: "🌪️", name: "The Vortex Pinnacle",       expansion: "Cataclysm",      bosses: 3 },
+      { id: 994,  emoji: "🏯", name: "Mogu'shan Palace",          expansion: "MoP",            bosses: 3 },
+      { id: 1176, emoji: "🌑", name: "Shadowmoon Burial Grounds", expansion: "WoD",            bosses: 4 },
+      { id: 1492, emoji: "⛵", name: "Maw of Souls",              expansion: "Legion",         bosses: 3 },
+      { id: 1841, emoji: "🍄", name: "The Underrot",              expansion: "BfA",            bosses: 4 },
+      { id: 2285, emoji: "🪽", name: "Spires of Ascension",       expansion: "Shadowlands",    bosses: 4 },
+      { id: 2521, emoji: "🐉", name: "Ruby Life Pools",           expansion: "Dragonflight",   bosses: 3 },
+      { id: 2648, emoji: "⚡", name: "The Rookery",               expansion: "The War Within", bosses: 3 },
     ];
 
     const CLASS_COLORS = {
@@ -700,12 +682,12 @@
 
       const allBtn = document.createElement("button");
       const isAll = activeFilter === "ALL";
-      allBtn.className = `shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+      allBtn.className = `shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer border inline-flex items-center gap-1.5 ${
         isAll
-          ? "bg-[#6E8A7D] text-white border-[#8aa89a] shadow-md"
-          : "bg-[#0b0e0d] text-gray-300 hover:text-white border-[#6E8A7D]/30 hover:border-[#6E8A7D]/70"
+          ? "bg-[#6E8A7D] text-white border-[#8aa89a] shadow-md shadow-[#6E8A7D]/20"
+          : "bg-[#0b0e0d] text-gray-300 hover:text-white hover:bg-[#161c1a] border-[#6E8A7D]/30 hover:border-[#6E8A7D]/70"
       }`;
-      allBtn.textContent = "All 11 Dungeons (Overall)";
+      allBtn.innerHTML = `<span class="text-sm leading-none">🏆</span><span>All 11 Dungeons (Overall)</span>`;
       allBtn.onclick = () => {
         activeFilter = "ALL";
         renderAll();
@@ -715,13 +697,13 @@
       for (const dungeon of DUNGEONS) {
         const isSelected = activeFilter === dungeon.id;
         const btn = document.createElement("button");
-        btn.className = `shrink-0 px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer border ${
+        btn.className = `shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer border inline-flex items-center gap-1.5 ${
           isSelected
-            ? "bg-[#6E8A7D] text-white border-[#8aa89a] font-semibold shadow-md"
-            : "bg-[#0b0e0d] text-gray-300 hover:text-white border-[#6E8A7D]/30 hover:border-[#6E8A7D]/70"
+            ? "bg-[#6E8A7D] text-white border-[#8aa89a] font-semibold shadow-md shadow-[#6E8A7D]/20"
+            : "bg-[#0b0e0d] text-gray-300 hover:text-white hover:bg-[#161c1a] border-[#6E8A7D]/30 hover:border-[#6E8A7D]/70"
         }`;
-        btn.textContent = `${dungeon.name} [${dungeon.id}]`;
-        btn.title = `${dungeon.name} (${dungeon.expansion} • ID ${dungeon.id})`;
+        btn.innerHTML = `<span class="text-sm leading-none">${dungeon.emoji}</span><span>${escapeHtml(dungeon.name)}</span>`;
+        btn.title = `${dungeon.name} (${dungeon.expansion})`;
         btn.onclick = () => {
           activeFilter = dungeon.id;
           renderAll();
@@ -753,7 +735,7 @@
         document.getElementById("stat-active-view").textContent = "Overall (11/11)";
       } else {
         const d = DUNGEONS.find(x => x.id === activeFilter);
-        document.getElementById("stat-active-view").textContent = d ? d.name : "Dungeon";
+        document.getElementById("stat-active-view").textContent = d ? `${d.emoji} ${d.name}` : "Dungeon";
       }
     }
 
@@ -825,7 +807,7 @@
         });
       } else {
         const dungeon = DUNGEONS.find(d => d.id === activeFilter);
-        heading.textContent = `${dungeon.name} [${dungeon.id}] — Fastest Runs`;
+        heading.textContent = `${dungeon.emoji} ${dungeon.name} — Fastest Runs`;
         subheading.textContent = `${dungeon.expansion} • Normal Difficulty (${dungeon.bosses} Bosses)`;
         progressHeader.textContent = "Full Run";
         timeHeader.textContent = "Best Time";
@@ -902,10 +884,11 @@
               <div class="rounded-lg bg-[#121715] border ${isGuildBest ? "border-amber-400/45" : "border-[#6E8A7D]/25"} px-3 py-2 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="text-xs font-medium text-gray-200 truncate flex items-center gap-1.5">
+                    <span>${d.emoji}</span>
                     <span>${escapeHtml(d.name)}</span>
                     ${isGuildBest ? `<span title="Fastest Guild Time" class="text-[11px]">👑</span>` : ""}
                   </div>
-                  <div class="text-[10px] text-gray-500">${escapeHtml(d.expansion)} • ID ${d.id}</div>
+                  <div class="text-[10px] text-gray-500">${escapeHtml(d.expansion)}</div>
                 </div>
                 <div class="shrink-0 font-mono text-xs font-bold ${hasTime ? "text-emerald-400 pb-glow" : "text-amber-400"}">
                   ${hasTime ? formatTime(t) : "TBD"}
