@@ -61,22 +61,13 @@
       text-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
     }
 
-    /* Top site banner frame and vignette blend into #0b0e0d */
-    .hthn-banner-frame {
-      position: relative;
-      overflow: hidden;
-      border: 1px solid rgba(110, 138, 125, 0.42);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
-    }
-
+    /* Full-bleed top site banner vignette blend into #0b0e0d */
     .hthn-banner-vignette::after {
       content: "";
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background:
-        linear-gradient(90deg, rgba(11, 14, 13, 0.32) 0%, rgba(11, 14, 13, 0.05) 28%, rgba(11, 14, 13, 0.12) 72%, rgba(11, 14, 13, 0.45) 100%),
-        linear-gradient(180deg, rgba(11, 14, 13, 0.14) 0%, rgba(11, 14, 13, 0.25) 68%, rgba(11, 14, 13, 0.88) 100%);
+      background: linear-gradient(180deg, rgba(11, 14, 13, 0) 65%, rgba(11, 14, 13, 0.92) 100%);
     }
 
     /* Clean horizontal scrollbar for dungeon filter pills */
@@ -148,21 +139,17 @@
     </div>
   </div>
 
+  <!-- Full-Bleed Responsive Top Site Banner -->
+  <div class="relative w-full overflow-hidden bg-[#08131E] hthn-banner-vignette">
+    <img
+      src="sitebanner.png"
+      alt="Honour The Hallowed Night site banner"
+      class="w-full h-auto block"
+    />
+  </div>
+
   <!-- Main Page Container -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-
-    <!-- Responsive Top Site Banner -->
-    <div class="hthn-banner-frame hthn-banner-vignette rounded-2xl mb-5 bg-[#08131E]">
-      <img
-        src="sitebanner.png"
-        alt="Honour The Hallowed Night site banner"
-        class="w-full h-auto block"
-      />
-      <div class="hidden sm:flex items-center justify-between px-5 py-2.5 bg-[#121715]/90 border-t border-[#6E8A7D]/25 text-xs text-gray-300">
-        <span class="font-semibold tracking-wide text-[#8aa89a]">RAID &amp; DUNGEON DIVISION</span>
-        <span class="font-mono text-[11px] text-gray-400">11 Linear Dungeons • Normal • Solo PBs</span>
-      </div>
-    </div>
 
     <!-- Header Card (No header pill badge) -->
     <header class="hthn-card rounded-2xl p-5 sm:p-7 mb-6 shadow-xl">
@@ -339,13 +326,13 @@
             class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold bg-[#6E8A7D] hover:bg-[#5d776b] text-white shadow-lg shadow-[#6E8A7D]/15 transition cursor-pointer"
           >
             Save to Leaderboard
-          </button>
+        <!-- Submit Button -->
+        <div class="flex">
           <button
-            id="gen-export-btn"
-            class="py-2.5 px-3.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition cursor-pointer"
-            title="Generate an HTHN_SR export string from parsed times"
+            id="submit-run-btn"
+            class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-[#6E8A7D] hover:bg-[#5d776b] text-white shadow-lg shadow-[#6E8A7D]/15 transition cursor-pointer"
           >
-            Build Export String
+            Save to Leaderboard
           </button>
         </div>
       </aside>
@@ -1167,28 +1154,6 @@
 
         saveRunners();
         renderAll();
-      };
-
-      // Build Compact HTHN_SR Export String from Form Input
-      document.getElementById("gen-export-btn").onclick = () => {
-        const nameInput = document.getElementById("char-name-input").value.trim();
-        const rawText = document.getElementById("paste-input").value;
-        const parsed = parseSpeedrunInput(rawText);
-        const charName = nameInput || parsed.characterName || "Runner";
-
-        if (Object.keys(parsed.times).length === 0) {
-          showToast("Enter or paste dungeon times first to build an HTHN_SR string.", "warn");
-          return;
-        }
-
-        const exportStr = buildExportString(charName, parsed.times);
-        openIOModal({
-          title: "HTHN_SR Export String",
-          desc: "Copy this compact string to share or paste into any HTHN Speedrun Tracker Leaderboard page.",
-          value: exportStr,
-          readOnly: true,
-          showImport: false
-        });
       };
 
       // Clear All Standings
