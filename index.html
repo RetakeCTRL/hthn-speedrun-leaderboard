@@ -133,14 +133,14 @@
   <!-- Main Page Container -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
-    <!-- Header Card (No header pill badge) -->
+    <!-- Header Card -->
     <header class="hthn-card rounded-2xl p-5 sm:p-7 mb-6 shadow-xl">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div class="flex items-center gap-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 w-full">
+        <div class="flex items-center gap-3 min-w-0">
           <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#6E8A7D]/20 border hthn-border text-xl shadow-inner shrink-0">
             💀
           </span>
-          <div>
+          <div class="min-w-0">
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
               <span class="text-[#6E8A7D]">HTHN</span> <span class="text-gray-500 font-normal">|</span> Speedrun Tracker Leaderboard
             </h1>
@@ -150,18 +150,18 @@
           </div>
         </div>
 
-        <!-- Header Action Buttons -->
-        <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Header Action Buttons (Right-justified to container edge at all widths) -->
+        <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5 ml-auto shrink-0 max-w-full">
           <a
             href="https://www.curseforge.com/wow/addons/hthn-speedrun-tracker"
             target="_blank"
             rel="noopener noreferrer"
-            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#f16436]/20 hover:bg-[#f16436]/30 text-[#ffb094] border border-[#f16436]/45 transition flex items-center gap-2 cursor-pointer"
+            class="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#f16436]/20 hover:bg-[#f16436]/30 text-[#ffb094] border border-[#f16436]/45 transition inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
           >
             <span>🔥</span>
             <span>GET ADDON ON CURSEFORGE</span>
           </a>
-          <button id="toggle-help-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#6E8A7D]/15 hover:bg-[#6E8A7D]/25 text-[#b5cdc2] border hthn-border transition flex items-center gap-2 cursor-pointer">
+          <button id="toggle-help-btn" class="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#6E8A7D]/15 hover:bg-[#6E8A7D]/25 text-[#b5cdc2] border hthn-border transition inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap">
             <span>📁</span>
             <span>SavedVariables &amp; Export Help</span>
           </button>
@@ -301,13 +301,6 @@
           <div id="parse-preview-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono"></div>
         </div>
 
-        <!-- Submit & Build Export String -->
-        <div class="flex flex-col sm:flex-row gap-2.5">
-          <button
-            id="submit-run-btn"
-            class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold bg-[#6E8A7D] hover:bg-[#5d776b] text-white shadow-lg shadow-[#6E8A7D]/15 transition cursor-pointer"
-          >
-            Save to Leaderboard
         <!-- Submit Button -->
         <div class="flex">
           <button
@@ -346,9 +339,6 @@
         <div class="hthn-card rounded-2xl p-4 shadow-xl">
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Dungeon Filter</span>
-            <button id="clear-board-btn" class="text-[11px] text-gray-400 hover:text-red-400 transition cursor-pointer">
-              Clear All Standings
-            </button>
           </div>
           <div id="dungeon-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1.5">
             <!-- Populated by JS -->
@@ -1132,27 +1122,44 @@
           };
           runners.push(newEntry);
           expandedRunnerId = newEntry.id;
-          showToast(`Added ${charName} to the HTHN leaderboard!`, "success");
+          showToast(`Added ${charName} to the leaderboard!`, "success");
         }
 
         saveRunners();
         renderAll();
+        document.getElementById("paste-input").value = "";
+        document.getElementById("loaded-file-badge").classList.add("hidden");
+        fileInput.value = "";
+        updateLivePreview();
       };
 
-      // Clear All Standings
-      document.getElementById("clear-board-btn").onclick = () => {
-        showConfirmModal(
-          "Clear All Standings",
-          "Remove all runners and saved times from local browser storage?",
-          () => {
-            runners = [];
-            expandedRunnerId = null;
-            saveRunners();
-            renderAll();
-            showToast("Leaderboard cleared.", "info");
-          }
-        );
+      // Clear All Standings (Hidden Admin Command: ?admin=clear or console hthnClearAll())
+      window.hthnClearAll = (skipPrompt = false) => {
+        const executeClear = () => {
+          runners = [];
+          expandedRunnerId = null;
+          saveRunners();
+          renderAll();
+          showToast("Leaderboard standings cleared.", "info");
+        };
+
+        if (skipPrompt) {
+          executeClear();
+        } else {
+          showConfirmModal(
+            "Clear All Standings",
+            "Remove all runners and saved times from local browser storage?",
+            executeClear
+          );
+        }
       };
+
+      // Trigger via URL parameter: ?admin=clear
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get("admin") === "clear") {
+        window.hthnClearAll(false);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
 
       document.getElementById("io-modal-close").onclick = () => {
         const modal = document.getElementById("io-modal");
